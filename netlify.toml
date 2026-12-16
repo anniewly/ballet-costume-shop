@@ -1,0 +1,7 @@
+# Netlify detects Next.js and sets up its adapter automatically; these are the
+# only settings the shop needs.
+[build]
+  command = "npm run build"
+
+[build.environment]
+  NODE_VERSION = "22"
