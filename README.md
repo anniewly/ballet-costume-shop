@@ -39,21 +39,26 @@ update the `photos` paths and alt text in `src/data/costumes.json`.
 `npm run placeholders` regenerates placeholders for any listed photo that is
 missing.
 
-## Deploy on Vercel
+## Deploy on Netlify
 
-1. Sign in at [vercel.com](https://vercel.com) with GitHub (the free Hobby plan is enough).
-2. Choose **Add New… > Project**, import `anniewly/ballet-costume-shop`, and
-   allow Vercel access to the repository if asked.
-3. Keep the detected defaults (Framework: Next.js, no build settings to change)
-   and click **Deploy**.
+The free Netlify plan allows a real, commercial shop. It includes 300 credits a
+month: each deploy of the live site uses 15, each GB of traffic 20, and every
+10,000 visits 2. Preview links for pull requests are free. If the month's
+credits run out, the site pauses until the next month.
+
+1. Sign in at [netlify.com](https://app.netlify.com) with GitHub (the free plan is enough).
+2. Choose **Add new project > Import an existing project > GitHub**, pick
+   `anniewly/ballet-costume-shop`, and allow Netlify access to the repository if asked.
+3. Keep the detected settings (they come from `netlify.toml`) and click **Deploy**.
 4. Optional, Stripe payments: without a Stripe key the site uses its own
    test checkout (see below). To use Stripe instead, in the [Stripe dashboard](https://dashboard.stripe.com/test/apikeys)
-   (test mode), copy the **Secret key** (`sk_test_...`). In Vercel, open
-   **Project Settings > Environment Variables**, add `STRIPE_SECRET_KEY` with
-   that value for all environments, then redeploy.
+   (test mode), copy the **Secret key** (`sk_test_...`). In Netlify, open
+   **Project configuration > Environment variables**, add `STRIPE_SECRET_KEY` with
+   that value, then redeploy.
 
 After that, every push to `main` deploys the live site, and every pull request
-gets its own preview link.
+gets its own preview link. Photos shown with `next/image` are resized by
+Netlify's image CDN.
 
 ### Test checkout
 
