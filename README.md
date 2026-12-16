@@ -1,4 +1,4 @@
-# Ballet costume shop (demo)
+# The Tutu Shop (demo)
 
 A demo online shop for ballet costumes: browse costumes by photo, pick a size,
 and pay with a Stripe **test** card. No real charges are ever made.
