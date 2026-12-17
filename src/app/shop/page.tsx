@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { CostumeCard } from "@/components/costume-card";
-import { getCostumes } from "@/lib/costumes";
+import { getCostumes } from "@/lib/catalog";
 
 export const metadata: Metadata = { title: "Shop" };
 
-export default function ShopPage() {
-  const costumes = getCostumes();
+export default async function ShopPage() {
+  const costumes = await getCostumes();
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">

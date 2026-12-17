@@ -6,13 +6,13 @@ import { useState, useTransition } from "react";
 import { startCheckout } from "@/app/cart/actions";
 import { CostumeImage } from "@/components/costume-image";
 import { removeFromCart, updateQuantity, useCart } from "@/lib/cart";
-import { getCostume } from "@/lib/costumes";
+import type { Costume } from "@/lib/costumes";
 import { formatPrice } from "@/lib/format";
 import { site } from "@/lib/site";
 import { useHydrated } from "@/lib/use-hydrated";
 
 /** The cart's lines, totals and Checkout button. */
-export function CartView() {
+export function CartView({ costumes }: { costumes: Costume[] }) {
   const hydrated = useHydrated();
   const items = useCart();
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +21,7 @@ export function CartView() {
 
   // Skip lines whose costume has since left the catalog.
   const lines = items.flatMap((item) => {
-    const costume = getCostume(item.slug);
+    const costume = costumes.find((c) => c.slug === item.slug);
     return costume ? [{ ...item, costume }] : [];
   });
   const subtotal = lines.reduce((sum, l) => sum + l.costume.price * l.quantity, 0);

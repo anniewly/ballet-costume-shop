@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import type { CartItem } from "@/lib/cart";
-import { getCostume } from "@/lib/costumes";
+import { getCostume } from "@/lib/catalog";
 import { site } from "@/lib/site";
 import { getStripe } from "@/lib/stripe";
 
@@ -17,7 +17,7 @@ export type CheckoutResult = { url: string } | { error: string };
 export async function startCheckout(items: CartItem[]): Promise<CheckoutResult> {
   const lineItems = [];
   for (const item of Array.isArray(items) ? items : []) {
-    const costume = getCostume(item?.slug);
+    const costume = await getCostume(item?.slug);
     const quantity = Number(item?.quantity);
     if (
       !costume ||

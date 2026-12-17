@@ -19,14 +19,19 @@ Checks: `npm run lint`, `npm run typecheck`, `npm run build`.
 
 | Path | What it is |
 | --- | --- |
-| `src/data/costumes.json` | The costume catalog. Edit this file to add or change costumes. Prices are in cents. |
-| `src/lib/costumes.ts` | Costume types (`Costume`, `Size`, `Category`) and lookup helpers. |
+| `src/data/costumes.json` | The sample catalog, used when Supabase isn't set up. Prices are in cents. |
+| `src/lib/catalog.ts` | Loads costumes and photos (server only): from Supabase when it's set up, otherwise from `costumes.json`. Cached, refreshed every minute or so. |
+| `src/lib/supabase.ts` | The server-side Supabase client (reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY`). |
+| `src/app/checkout/actions.ts` | `placeTestOrder()`: re-prices the cart and saves the order to Supabase's `orders` table. |
+| `supabase/` | `setup.sql` (tables and photo bucket) and `sample-costumes.sql` (the six sample costumes). |
+| `netlify/functions/keep-supabase-awake.mts` | A daily ping so the free Supabase project never pauses. |
+| `src/lib/costumes.ts` | Costume types (`Costume`, `Size`, `Category`), safe for the browser. |
 | `src/lib/site.ts` | Shop name, tagline, contact email, currency and flat shipping. |
 | `src/lib/format.ts` | Price formatting. |
 | `src/lib/cart.ts` | The cart, saved in the browser: `useCart()`, `addToCart()`, `updateQuantity()`, `removeFromCart()`, `clearCart()`. |
 | `src/lib/stripe.ts` | The server-side Stripe client (reads `STRIPE_SECRET_KEY`). |
 | `src/app/cart/actions.ts` | `startCheckout()`: checks the cart against the catalog, then opens Stripe Checkout, or the built-in test checkout when no Stripe key is set. |
-| `src/lib/test-orders.ts` | Test orders from the built-in checkout, kept in the browser. |
+| `src/lib/test-orders.ts` | Test order types; the last order is also kept in the browser for the confirmation page. |
 | `src/components/` | Shared UI: demo banner, header, footer, costume card and image, photo gallery, size picker with Add to cart, cart view. |
 | `src/app/` | Pages: `/`, `/shop`, `/costume/[slug]`, `/cart`, `/checkout` (test checkout), `/success`. |
 | `public/costumes/<slug>/` | Costume photos (4:5 portrait). |
@@ -38,6 +43,45 @@ The current photos are generated placeholders. To use real photos, put them in
 update the `photos` paths and alt text in `src/data/costumes.json`.
 `npm run placeholders` regenerates placeholders for any listed photo that is
 missing.
+
+## Costumes, photos and orders in Supabase
+
+The shop can keep its costumes, photos and orders in [Supabase](https://supabase.com)
+(free plan: 500 MB of data, 1 GB of photos, no card needed). Until it's set
+up, everything works from `src/data/costumes.json` as before.
+
+### One-time setup (about 10 minutes)
+
+1. Sign up at [supabase.com](https://supabase.com/dashboard) (signing in with GitHub is easiest) and
+   click **New project**. Pick any name and a region near your customers, and
+   save the database password somewhere safe (the shop doesn't need it).
+2. When the project is ready, open **SQL Editor**, paste the whole of
+   [`supabase/setup.sql`](supabase/setup.sql) and click **Run**. Then do the
+   same with [`supabase/sample-costumes.sql`](supabase/sample-costumes.sql) to
+   copy in the six sample costumes.
+3. Open **Project Settings**: copy the **Project URL** (under Data API) and a
+   **secret key** (under API Keys, it starts with `sb_secret_`).
+4. In Netlify, open **Project configuration > Environment variables** and add
+   `SUPABASE_URL` and `SUPABASE_SECRET_KEY` with those values. Then go to
+   **Deploys > Trigger deploy**.
+
+### Day to day
+
+- **Add or edit a costume:** **Table Editor > costumes**. Price is in dollars.
+  The `slug` is the costume's web address and photo folder name (lowercase
+  words with dashes, like `swan-lake-white-tutu`). Untick `for_sale` to hide a
+  costume without deleting it; `featured` puts it on the home page; lower
+  `sort_order` numbers show first.
+- **Add photos:** **Storage > costume-photos**, open (or create) the folder
+  named after the costume's slug, and drag photos in. Name them like
+  `1-front-view.jpg`, `2-back-view.jpg`: the number sets the order and the
+  words become the description screen readers announce ("Swan Lake White
+  Tutu, front view"). Use 4:5 portrait photos, under 5 MB each; about
+  1600×2000 is plenty.
+- **See orders:** **Table Editor > orders**, newest at the bottom (click
+  `created_at` to sort).
+
+Changes show on the site within a few minutes, with no redeploy.
 
 ## Deploy on Netlify
 
@@ -64,8 +108,8 @@ Netlify's image CDN.
 
 **Without Stripe (default):** Checkout opens the shop's own test checkout at
 `/checkout`. Enter any name, email and address and click **Place test order**;
-no card is asked for and nothing is charged or sent anywhere. The Order
-confirmed page shows the order, which is kept only in that browser.
+no card is asked for and nothing is charged. With Supabase set up, the order is
+saved to the `orders` table; without it, it's kept only in that browser.
 
 **With Stripe** (`STRIPE_SECRET_KEY` set): pay with the card `4242 4242 4242 4242`, any future expiry date, any CVC and
 any US address. Paid test orders appear under **Payments** in the Stripe

@@ -1,5 +1,7 @@
-import data from "@/data/costumes.json";
-
+/**
+ * Costume types and constants, safe to use in the browser. The catalog itself
+ * is loaded on the server by `@/lib/catalog`.
+ */
 export const SIZES = ["XS", "S", "M", "L"] as const;
 export type Size = (typeof SIZES)[number];
 
@@ -29,17 +31,3 @@ export type Costume = {
   photos: Photo[];
   featured: boolean;
 };
-
-const costumes = data as Costume[];
-
-export function getCostumes(): Costume[] {
-  return costumes;
-}
-
-export function getFeaturedCostumes(): Costume[] {
-  return costumes.filter((c) => c.featured);
-}
-
-export function getCostume(slug: string): Costume | undefined {
-  return costumes.find((c) => c.slug === slug);
-}
