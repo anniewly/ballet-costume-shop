@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { CostumeCard } from "@/components/costume-card";
 import { CostumeImage } from "@/components/costume-image";
-import { getFeaturedCostumes } from "@/lib/costumes";
+import { getFeaturedCostumes } from "@/lib/catalog";
 import { site } from "@/lib/site";
 
-export default function HomePage() {
-  const featured = getFeaturedCostumes();
+export default async function HomePage() {
+  const featured = await getFeaturedCostumes();
   const hero = featured[0];
 
   return (

@@ -2,25 +2,25 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AddToCart } from "@/components/add-to-cart";
 import { PhotoGallery } from "@/components/photo-gallery";
-import { getCostume, getCostumes } from "@/lib/costumes";
+import { getCostume, getCostumes } from "@/lib/catalog";
 import { formatPrice } from "@/lib/format";
 
-export function generateStaticParams() {
-  return getCostumes().map((c) => ({ slug: c.slug }));
+export async function generateStaticParams() {
+  return (await getCostumes()).map((c) => ({ slug: c.slug }));
 }
 
 export async function generateMetadata({
   params,
 }: PageProps<"/costume/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  return { title: getCostume(slug)?.name };
+  return { title: (await getCostume(slug))?.name };
 }
 
 export default async function CostumePage({
   params,
 }: PageProps<"/costume/[slug]">) {
   const { slug } = await params;
-  const costume = getCostume(slug);
+  const costume = await getCostume(slug);
   if (!costume) notFound();
 
   return (

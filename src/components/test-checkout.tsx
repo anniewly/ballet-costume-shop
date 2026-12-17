@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { placeTestOrder } from "@/app/checkout/actions";
 import { clearCart, useCart } from "@/lib/cart";
-import { getCostume } from "@/lib/costumes";
+import type { Costume } from "@/lib/costumes";
 import { formatPrice } from "@/lib/format";
 import { site } from "@/lib/site";
-import { newOrderId, saveTestOrder } from "@/lib/test-orders";
+import { saveTestOrder } from "@/lib/test-orders";
 import { useHydrated } from "@/lib/use-hydrated";
 
 const FIELDS = [
@@ -20,13 +22,15 @@ const FIELDS = [
 ] as const;
 
 /** A stand-in for a payment provider: collects contact and shipping details and places a test order. */
-export function TestCheckout() {
+export function TestCheckout({ costumes }: { costumes: Costume[] }) {
   const hydrated = useHydrated();
   const items = useCart();
   const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
 
   const lines = items.flatMap((item) => {
-    const costume = getCostume(item.slug);
+    const costume = costumes.find((c) => c.slug === item.slug);
     return costume ? [{ ...item, costume }] : [];
   });
   const subtotal = lines.reduce((sum, l) => sum + l.costume.price * l.quantity, 0);
@@ -46,28 +50,30 @@ export function TestCheckout() {
 
   function placeOrder(form: FormData) {
     const get = (key: string) => String(form.get(key) ?? "").trim();
-    const id = newOrderId();
-    saveTestOrder({
-      id,
-      name: get("name"),
-      email: get("email"),
-      address: {
-        line1: get("line1"),
-        line2: get("line2") || undefined,
-        city: get("city"),
-        state: get("state"),
-        postal_code: get("postal_code"),
-      },
-      lines: lines.map(({ costume, size, quantity }) => ({
-        label: `${costume.name} (size ${size})`,
-        quantity,
-        amount: costume.price * quantity,
-      })),
-      shipping: site.flatShipping,
-      total,
+    setError(null);
+    startTransition(async () => {
+      const result = await placeTestOrder(
+        lines.map(({ slug, size, quantity }) => ({ slug, size, quantity })),
+        {
+          name: get("name"),
+          email: get("email"),
+          address: {
+            line1: get("line1"),
+            line2: get("line2") || undefined,
+            city: get("city"),
+            state: get("state"),
+            postal_code: get("postal_code"),
+          },
+        },
+      );
+      if ("error" in result) {
+        setError(result.error);
+        return;
+      }
+      saveTestOrder(result.order);
+      clearCart();
+      router.push(`/success?order=${result.order.id}`);
     });
-    clearCart();
-    router.push(`/success?order=${id}`);
   }
 
   return (
@@ -88,11 +94,17 @@ export function TestCheckout() {
             />
           </label>
         ))}
+        {error && (
+          <p role="alert" className="text-sm text-rose">
+            {error}
+          </p>
+        )}
         <button
           type="submit"
-          className="mt-2 h-12 w-full bg-rose px-10 text-sm tracking-wide text-ivory uppercase transition hover:bg-ink"
+          disabled={pending}
+          className="mt-2 h-12 w-full bg-rose px-10 text-sm tracking-wide text-ivory uppercase transition hover:bg-ink disabled:opacity-60"
         >
-          Place test order · {formatPrice(total)}
+          {pending ? "Placing order…" : "Place test order"} · {formatPrice(total)}
         </button>
         <Link href="/cart" className="block text-center text-sm underline hover:text-rose">
           Back to cart
